@@ -7,9 +7,9 @@
 
 ---
 
-Kumamoto's four bus operators publish where their buses are. Nobody keeps an open history of
-it, so there is no way to check how late a line usually is. This project stores the feeds all
-day and answers two questions for every line, stop and hour:
+Kumamoto's four bus operators publish where their buses are at this moment. That does not tell
+a rider how late a line usually is. This project stores the feeds all day and answers two
+questions for every line, stop and hour:
 
 - How late is this bus usually?
 - If I change here with N minutes, how often do I miss the next bus?
