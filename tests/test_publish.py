@@ -79,4 +79,4 @@ def test_the_days_file_carries_the_warning_about_new_year(built):
     assert days["totals"]["all"]["n"] == sum(
         t["n"] for op, t in days["totals"].items() if op != "all"
     )
-    assert days["checks"]["at_stop"]["n"] > 100
+    assert days["checks"]["left_by"]["n"] > 100

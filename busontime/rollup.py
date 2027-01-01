@@ -119,6 +119,7 @@ def build_day(
             "scheduled",
             "recorded",
             "at_stop",
+            "left_by",
             "stop_events",
             "predictions",
             "coverage",

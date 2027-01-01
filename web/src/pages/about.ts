@@ -38,8 +38,8 @@ const TEXT: Record<Lang, Text> = {
     earlyTitle: "早発は、公開データには出てこない",
     early: (c, zero, vehicle) => [
       "通過時刻のデータには、マイナスの遅れが一度も出てきません。時刻表より早く通過したバスも「遅れ0秒」と記録されています。このままでは、早発に乗り遅れた人の経験が数字に残りません。",
-      `そこで、バスが停留所に着いたときに送る位置情報の時刻を使います。遅れて通過した停留所では本当の時刻がわかるので、この方法を検算できます。${c ? `${c.n.toLocaleString()}回を比べ、${percent(c.n_equal, c.n)}が秒まで一致し、${percent(c.n_within_5s, c.n)}が5秒以内でした。` : ""}`,
-      `「遅れ0秒」のうち${vehicle.toLocaleString()}回は、この方法で実際の時刻がわかりました。残る${zero.toLocaleString()}回は「定刻か早発」としかわからず、遅れ0として数えています。早発の数は下限です。始発の停留所では、発車前の待機と区別できないため、早発を判定していません。`,
+      `そこで、バスの位置情報を使います。発車予定の時刻より前に、もう先の道を走っていたなら、早く出たことになります。位置までの距離を時速80kmで走ったとして、遅くともいつ停留所を出たかを計算します。遅れて通過した停留所では本当の時刻がわかるので、この方法を検算できます。${c ? `${c.n.toLocaleString()}回を調べ、${percent(c.n_equal, c.n)}で実際の記録と矛盾しませんでした。` : ""}`,
+      `「遅れ0秒」のうち${vehicle.toLocaleString()}回は、この方法で早発とわかりました。残る${zero.toLocaleString()}回は「定刻か早発」としかわからず、遅れ0として数えています。早発の回数も分数も、少なめに出た下限です。停留所に早く着いただけでは早発としません。発車時刻まで待つバスがあるからです。始発の停留所は判定していません。`,
     ],
     limitsTitle: "わからないこと",
     limits: (c) => [
@@ -73,8 +73,8 @@ const TEXT: Record<Lang, Text> = {
     earlyTitle: "Early buses are invisible in the published data",
     early: (c, zero, vehicle) => [
       "The passing times never contain a negative delay. A bus that leaves ahead of the timetable is recorded as exactly on time. Someone who misses it would leave no trace in the figures.",
-      `The bus also sends a position message when it reaches a stop, and that message has its own time. At stops passed late the real time is known, so the method can be checked there. ${c ? `Of ${c.n.toLocaleString()} passings compared, ${percent(c.n_equal, c.n)} agreed to the second and ${percent(c.n_within_5s, c.n)} within 5 seconds.` : ""}`,
-      `For ${vehicle.toLocaleString()} of the passings marked "0 seconds late" the message gave the real time. The other ${zero.toLocaleString()} are only known to be on time or early and count as 0, so the number of early buses is a lower bound. At a trip's first stop a bus leaving early can't be told from one that is waiting, so it is not judged there.`,
+      `The buses also send their position. A bus that is already further down the road before it was due to leave a stop must have left it early. Assuming 80 km/h on the way there gives the latest time at which it can have left. At stops passed late the real time is known, so the method can be checked there. ${c ? `In ${percent(c.n_equal, c.n)} of ${c.n.toLocaleString()} cases it did not contradict the record.` : ""}`,
+      `For ${vehicle.toLocaleString()} of the passings marked "0 seconds late" this proves an early departure. The other ${zero.toLocaleString()} are on time or early, nobody can tell which, and count as 0. Both the number of early departures and the minutes are therefore lower bounds. Reaching a stop early is not enough, because some buses wait there until their time. A trip's first stop is not judged.`,
     ],
     limitsTitle: "What is not known",
     limits: (c) => [
@@ -108,8 +108,8 @@ const TEXT: Record<Lang, Text> = {
     earlyTitle: "公开数据里看不到提前发车",
     early: (c, zero, vehicle) => [
       "经过时间的数据中从不出现负的晚点。比时刻表提前经过的车，也被记为“晚点0秒”。因提前发车而没赶上的乘客，在数据里不留痕迹。",
-      `车辆到达车站时还会发送一条位置信息，其中带有时间。在晚点经过的车站，真实时间是已知的，所以可以检验这个方法。${c ? `比较了${c.n.toLocaleString()}次，其中${percent(c.n_equal, c.n)}精确到秒一致，${percent(c.n_within_5s, c.n)}相差不超过5秒。` : ""}`,
-      `在“晚点0秒”的记录中，有${vehicle.toLocaleString()}次用这种方法得到了真实时间。其余${zero.toLocaleString()}次只知道是“准点或提前”，按0计算，因此提前的次数是下限。在始发站无法区分提前发车和停车等待，所以不作判断。`,
+      `车辆还会发送自己的位置。如果在应发车的时刻之前，车已经开到前面的路上，就说明它提前发车了。假设途中时速为80公里，可以算出它最晚在什么时候离开车站。在晚点经过的车站，真实时间是已知的，所以可以检验这个方法。${c ? `检验了${c.n.toLocaleString()}次，其中${percent(c.n_equal, c.n)}与记录不矛盾。` : ""}`,
+      `在“晚点0秒”的记录中，有${vehicle.toLocaleString()}次用这种方法证实为提前发车。其余${zero.toLocaleString()}次只知道是“准点或提前”，按0计算。因此提前的次数和分钟数都是下限。仅仅提前到站不算提前发车，因为有的车会在站等到发车时间。始发站不作判断。`,
     ],
     limitsTitle: "无法得知的事",
     limits: (c) => [
@@ -159,7 +159,7 @@ export async function aboutPage(): Promise<Node[]> {
     h("h1", {}, t.aboutTitle),
     h("section", { class: "board text" }, ...x.how.map(p),
       h("h2", {}, x.earlyTitle),
-      ...x.early(days.checks["at_stop"], all?.n_zero ?? 0, all?.n_vehicle ?? 0).map(p),
+      ...x.early(days.checks["left_by"], all?.n_zero ?? 0, all?.n_vehicle ?? 0).map(p),
       h("h2", {}, x.limitsTitle),
       h("ul", {}, ...x.limits(carried && carried.n >= 20 ? carried : undefined).map((s) => h("li", {}, s))),
       p(t.specialNote)),

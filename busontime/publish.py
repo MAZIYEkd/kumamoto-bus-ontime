@@ -342,12 +342,18 @@ def _places(con, found: list[str]) -> Iterator[tuple[str, dict]]:
         SELECT right(e.place, 2) AS bucket, e.place, e.op, e.line, e.dest, w.i AS day,
                ((e.due_at + 9 * 3600 - epoch(e.service_date)::BIGINT) // 60)::INTEGER AS due,
                e.late_s AS late,
-               -- 0: the trip was not seen in the feed. 5: it ran, but no time for this stop.
-               CASE e.source {codes} ELSE CASE WHEN e.seen THEN 5 ELSE 0 END END AS source,
+               CASE e.source {codes} ELSE
+                   -- 0: the trip was not seen in the feed. 5: it ran, but no time for this stop.
+                   -- 6: nobody was watching, or it is still to come. Kept, so that the bus
+                   --    before it is not taken for a connection that it was not.
+                   CASE WHEN e.seen THEN 5 WHEN e.watched THEN 0 ELSE 6 END
+               END AS source,
                e.can_alight::INTEGER + 2 * e.can_board::INTEGER AS use,
                row_number() OVER (ORDER BY w.i, e.due_at, e.op, e.trip_id, e.seq) AS position
         FROM window_events e JOIN window_days w USING (service_date)
-        WHERE e.seen OR e.watched
+        WHERE (e.op, e.line, e.dest, e.place) IN (
+            SELECT (op, line, dest, place) FROM window_events WHERE seen OR watched
+        )
         ORDER BY bucket
         """
     )

@@ -1,7 +1,8 @@
 -- Adapted from blemberger/eugene-bus-reliability, dbt/models/marts/fct_prediction_errors.sql (MIT, see NOTICE).
 -- What the arrival display said N minutes ahead, against what happened.
 -- error_s > 0: the bus came later than the display said. Passings with an unknown time
--- (sources feed_0, shared, carried) are left out.
+-- (sources feed_0, shared, carried) are left out. For early buses late_s is the least it can
+-- have been, so they came at least this much sooner.
 
 CREATE OR REPLACE TABLE predictions AS
 WITH said AS (

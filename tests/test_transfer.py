@@ -3,7 +3,7 @@
 from busontime.transfer import missed_transfer
 
 BOTH = 3
-SEEN, VEHICLE, ZERO, CARRIED, NO_TIME, NOT_SEEN = 1, 2, 3, 4, 5, 0
+SEEN, VEHICLE, ZERO, CARRIED, NO_TIME, NOT_WATCHED, NOT_SEEN = 1, 2, 3, 4, 5, 6, 0
 
 
 def runs(*rows, use=BOTH):
@@ -68,6 +68,14 @@ def test_what_is_not_known_is_left_out_and_counted():
         "no_b_within_30min": 0,
     }
     assert r["a_last_stop"] == 1 and r["b_on_time_or_early"] == 1
+
+
+def test_a_connection_nobody_watched_is_not_replaced_by_another():
+    """The bus at 10:05 is unknown. The one at 9:50 must not stand in for it."""
+    a = runs((0, 600, 0, SEEN), (0, 660, None, NOT_WATCHED))
+    r = ask(a, runs((0, 590, 0, SEEN), (0, 605, None, NOT_WATCHED)))
+    assert r["n"] == 0
+    assert r["left_out"]["b_no_time"] == 1 and r["left_out"]["a_no_time"] == 0
 
 
 def test_nobody_gets_off_at_a_first_stop_or_on_at_a_last_one():

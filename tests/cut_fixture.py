@@ -22,7 +22,7 @@ from busontime import bundle, importer
 from busontime.storage import LocalStore
 
 OUT = Path(__file__).parent / "fixtures"
-UNTIL = 1798780500  # 14:15 on 1 January 2027
+UNTIL = 1798780800  # 14:20 on 1 January 2027
 # Route ids without their version suffix start with these.
 ROUTES = {
     "toshibus": ("B1-1：", "H3-1："),

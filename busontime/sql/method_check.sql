@@ -1,7 +1,9 @@
--- Two checks of the method on the day's own data.
+-- Three checks of the method on the day's own data. diff is how wrong it would have been.
 --
--- at_stop:  at stops passed late the real time is known, so the bus's own message can be
---           compared with it. This is what justifies using the message for early buses.
+-- at_stop:  at stops passed late the real time is known, so the time of the bus's own message
+--           can be compared with it.
+-- left_by:  the bus can't have left before it came. Where the real time is known, how far
+--           before it does the "left by" limit lie? It should never (diff 0).
 -- carried:  if a trip's last recorded stop had not been recorded, how wrong would the
 --           lateness of the stop before have been?
 
@@ -20,6 +22,8 @@ last_two AS (
 ),
 diffs AS (
     SELECT * FROM at_stop_diff
+    UNION ALL
+    SELECT op, 'left_by', greatest(passed_at - left_by, 0) FROM left_by WHERE delay_s > 0
     UNION ALL
     SELECT op, 'carried', abs(diff) FROM last_two WHERE is_final AND diff IS NOT NULL
 )

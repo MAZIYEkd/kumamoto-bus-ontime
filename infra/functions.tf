@@ -14,7 +14,7 @@ locals {
       limit   = -1
     }
     rollup = {
-      memory  = 2048
+      memory  = 2560
       timeout = 600
       tmp     = 1024
       env = {

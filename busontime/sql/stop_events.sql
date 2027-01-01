@@ -4,8 +4,9 @@
 --
 -- source says where late_s comes from:
 --   feed     the recorded passing time (the bus was late)
---   vehicle  the feed said "on time", the bus's own message gives the real time
---   feed_0   the feed said "on time" and no message settles it: on time or early. late_s is 0
+--   vehicle  the feed said "on time", but the bus's own messages prove that it left early.
+--            late_s is the least it can have been, see left_by.sql
+--   feed_0   the feed said "on time" and nothing proves more: on time or early. late_s is 0
 --   carried  a trip's last stop, which the feed never records: the lateness of the stop
 --            before. Only used for changing buses, never in the lateness figures
 --   shared   see recorded.sql. No late_s
@@ -50,18 +51,19 @@ LEFT JOIN watched w USING (op, trip_id);
 CREATE OR REPLACE TABLE stop_events AS
 WITH joined AS (
     SELECT
-        e.*, t.seen, t.watched, t.last_seen, r.passed_at, r.delay_s, r.shared_time, v.sent_at,
+        e.*, t.seen, t.watched, t.last_seen, r.passed_at, r.delay_s, r.shared_time, b.left_by, v.sent_at,
         CASE
             WHEN r.passed_at IS NULL THEN NULL
             WHEN r.shared_time THEN 'shared'
             WHEN r.delay_s > 0 THEN 'feed'
-            WHEN v.sent_at IS NOT NULL THEN 'vehicle'
+            WHEN b.left_by < e.due_at THEN 'vehicle'
             ELSE 'feed_0'
         END AS src
     FROM scheduled e
     JOIN trips t USING (op, trip_id)
     LEFT JOIN recorded r USING (op, trip_id, seq)
     LEFT JOIN at_stop v USING (op, trip_id, seq)
+    LEFT JOIN left_by b USING (op, trip_id, seq)
     WHERE e.service_date = getvariable('day')
 ),
 measured AS (
@@ -69,8 +71,7 @@ measured AS (
         *,
         CASE src
             WHEN 'feed' THEN delay_s
-            -- The message can come a second or two after the feed's own clock.
-            WHEN 'vehicle' THEN least(sent_at - due_at, 0)
+            WHEN 'vehicle' THEN left_by - due_at
             WHEN 'feed_0' THEN 0
         END::INTEGER AS late
     FROM joined

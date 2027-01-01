@@ -17,7 +17,7 @@ from itertools import pairwise
 from statistics import median
 
 CAN_ALIGHT, CAN_BOARD = 1, 2
-NOT_SEEN = 0
+NOT_SEEN, NOT_WATCHED = 0, 6
 MAX_SHIFT_MIN = 30
 # Below this many days resampling days says nothing useful, so no interval is given.
 MIN_DAYS_FOR_INTERVAL = 7
@@ -77,7 +77,7 @@ def _count(a_runs: dict, b_runs: dict, minutes: int, walk_s: int) -> dict:
         pairs = missed = 0
         for due, late_a, source_a in runs:
             if late_a is None:
-                unknown["a_no_time"] += 1
+                unknown["a_no_time"] += source_a != NOT_WATCHED
                 continue
             b = _closest(others, due + minutes)
             if b is None:
