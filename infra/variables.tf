@@ -5,12 +5,13 @@ variable "region" {
 }
 
 variable "alert_email" {
-  description = "Where alarms and budget alerts go. No default: it must not end up in the repository."
+  description = "Where alarms and budget alerts go. Empty: no mail, and no budget."
   type        = string
+  default     = ""
   sensitive   = true
 
   validation {
-    condition     = can(regex("^[^@\\s]+@[^@\\s]+$", var.alert_email))
+    condition     = var.alert_email == "" || can(regex("^[^@\\s]+@[^@\\s]+$", var.alert_email))
     error_message = "alert_email must be an e-mail address."
   }
 }

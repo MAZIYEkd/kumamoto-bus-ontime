@@ -1,9 +1,15 @@
+locals {
+  # Whether there is an address is no secret.
+  mail = nonsensitive(var.alert_email != "") ? 1 : 0
+}
+
 resource "aws_sns_topic" "alerts" {
   name = "${local.name}-alerts"
 }
 
 # AWS sends a confirmation mail first. Nothing arrives before its link is opened.
 resource "aws_sns_topic_subscription" "email" {
+  count     = local.mail
   topic_arn = aws_sns_topic.alerts.arn
   protocol  = "email"
   endpoint  = var.alert_email
@@ -44,6 +50,7 @@ resource "aws_cloudwatch_metric_alarm" "failing" {
 }
 
 resource "aws_budgets_budget" "monthly" {
+  count        = local.mail
   name         = "${local.name}-monthly"
   budget_type  = "COST"
   limit_amount = tostring(var.monthly_budget_usd)

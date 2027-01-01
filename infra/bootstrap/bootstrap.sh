@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Run once in AWS CloudShell, in the region the project should live in (ap-northeast-1).
+# Run once in AWS CloudShell. Everything goes to Tokyo, whatever region the console shows.
 # Running it again updates the stack.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 STACK=kuma-bus-bootstrap
-REGION="${AWS_REGION:-ap-northeast-1}"
-echo "Account $(aws sts get-caller-identity --query Account --output text), region $REGION"
+REGION=ap-northeast-1
+account=$(aws sts get-caller-identity --query Account --output text)
+echo "Account $account, region $REGION"
 
 # An account can have one provider for GitHub. Reuse it, unless this stack made it itself.
 provider=$(aws iam list-open-id-connect-providers \
@@ -24,20 +25,17 @@ aws cloudformation deploy --region "$REGION" --stack-name "$STACK" \
   --no-fail-on-empty-changeset \
   --parameter-overrides "ExistingOidcProviderArn=$provider"
 
-output() {
-  aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" \
-    --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
-}
 cat <<TEXT
 
-Done. In the GitHub repository, under Settings > Secrets and variables > Actions, add
+Done. Add this variable. It is not a secret.
 
-  Variables
-    AWS_ROLE_ARN     $(output DeployRoleArn)
-    AWS_REGION       $REGION
-    TF_STATE_BUCKET  $(output StateBucketName)
-  Secrets
-    ALERT_EMAIL      the address for alarms and budget alerts
+  AWS_ACCOUNT_ID   $account
+  https://github.com/MAZIYEkd/kumamoto-bus-ontime/settings/variables/actions/new
 
-The three variables are not secret. Then run the "deploy" workflow.
+Add this secret to get a mail when costs pass the budget or the data stops.
+
+  ALERT_EMAIL      your address
+  https://github.com/MAZIYEkd/kumamoto-bus-ontime/settings/secrets/actions/new
+
+Then run the "deploy" workflow.
 TEXT

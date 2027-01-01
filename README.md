@@ -103,19 +103,19 @@ Tests and checks: `make check`. The S3 path is tested with [moto](https://github
 
 Once, by the owner of the account:
 
-1. Open CloudShell in the region Asia Pacific (Tokyo). Bring the two files of
-   `infra/bootstrap/` there, with `git clone`, or with Actions, Upload file if the repository is
-   private. In their folder run
+1. Open CloudShell and run
 
    ```
-   bash bootstrap.sh
+   git clone https://github.com/MAZIYEkd/kumamoto-bus-ontime
+   bash kumamoto-bus-ontime/infra/bootstrap/bootstrap.sh
    ```
 
    It creates a bucket for the Terraform state and a role that only GitHub Actions on this
    repository's main branch can take. The role can manage things named `kuma-bus-*`, and
    CloudFront. Every role it makes is capped by a permissions boundary.
-2. In the GitHub repository, under Settings, Secrets and variables, Actions, add the three
-   variables that the script prints, and the secret `ALERT_EMAIL`.
+2. In the GitHub repository, under Settings, Secrets and variables, Actions, add the variable
+   `AWS_ACCOUNT_ID` that the script prints, and the secret `ALERT_EMAIL`. Without the secret it
+   deploys too, but nobody gets a mail and there is no budget.
 3. Stop any other collector of these feeds. All of them together may ask at most once in 30
    seconds.
 4. Run the `deploy` workflow. It prints the address of the site. From then on, every push to

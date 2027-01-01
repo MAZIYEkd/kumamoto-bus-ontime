@@ -330,8 +330,8 @@ Resources:
 
 Outputs:
   DeployRoleArn:
-    Description: GitHub repository variable AWS_ROLE_ARN
+    Description: deploy.yml builds this name from the account id
     Value: !GetAtt DeployRole.Arn
   StateBucketName:
-    Description: GitHub repository variable TF_STATE_BUCKET
+    Description: deploy.yml builds this name from the account id
     Value: !Ref StateBucket
