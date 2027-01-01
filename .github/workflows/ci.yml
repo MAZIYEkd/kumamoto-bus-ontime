@@ -58,6 +58,8 @@ jobs:
         working-directory: infra
       - run: terraform init -backend=false -input=false
         working-directory: infra
+      # Terraform hashes the package even when it only validates. The python job builds the real one.
+      - run: mkdir -p build && touch build/lambda.zip
       - run: terraform validate
         working-directory: infra
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
