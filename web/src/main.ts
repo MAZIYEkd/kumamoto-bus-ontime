@@ -1,3 +1,4 @@
+import { HttpError } from "./data.ts";
 import { h } from "./dom.ts";
 import { lang, LANGS, setLang, t } from "./i18n.ts";
 import { aboutPage } from "./pages/about.ts";
@@ -62,8 +63,9 @@ async function render(moved: boolean): Promise<void> {
   if (!app.hasChildNodes()) app.replaceChildren(header(section), h("main", {}, h("p", {}, t.loading)));
   try {
     nodes = await page();
-  } catch {
-    nodes = [h("p", {}, t.failed)];
+  } catch (e) {
+    const empty = e instanceof HttpError && e.missing;
+    nodes = [h("h1", {}, t.title), h("p", {}, empty ? t.noData : t.failed)];
   }
   // A newer navigation may have overtaken this one.
   if (mine !== serial) return;
