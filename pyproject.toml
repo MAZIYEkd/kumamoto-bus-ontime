@@ -1,0 +1,42 @@
+[project]
+name = "kumamoto-bus-ontime"
+version = "0.1.0"
+description = "Keeps a history of Kumamoto's bus feeds and measures lateness, early departures, missing trips and missed transfers"
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+dependencies = [
+    "duckdb>=1.4,<2",
+    "gtfs-realtime-bindings>=2.0,<3",
+]
+
+[dependency-groups]
+# boto3 is part of the Lambda Python runtime, so the deployed package leaves it out.
+dev = [
+    "boto3>=1.40",
+    "moto[s3]>=5.1",
+    "pytest>=8.4",
+    "ruff>=0.14",
+]
+
+[project.scripts]
+busontime = "busontime.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["busontime"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# Japanese text in names and comments uses full-width characters on purpose.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
