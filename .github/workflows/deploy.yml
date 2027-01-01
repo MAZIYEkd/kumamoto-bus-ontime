@@ -1,0 +1,87 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two deploys at once would fight over the Terraform state.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  not-set-up:
+    if: vars.AWS_ROLE_ARN == '' || vars.AWS_REGION == '' || vars.TF_STATE_BUCKET == ''
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "::notice title=Deploy skipped::AWS is not set up yet. Run infra/bootstrap/bootstrap.sh once, then add the repository variables AWS_ROLE_ARN, AWS_REGION and TF_STATE_BUCKET that it prints. See 'Deploy' in the README."
+
+  deploy:
+    needs: ci
+    # The role only trusts the main branch. Don't add `environment:` here, it would change
+    # the token's subject.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      vars.AWS_ROLE_ARN != '' && vars.AWS_REGION != '' && vars.TF_STATE_BUCKET != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_IN_AUTOMATION: "1"
+    steps:
+      - name: Check that the alert address is set
+        run: |
+          if [ -z "$TF_VAR_alert_email" ]; then
+            echo "::error::The repository secret ALERT_EMAIL is missing."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: scripts/package.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: web
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Terraform init
+        working-directory: infra
+        env:
+          BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: >-
+          terraform init -input=false
+          -backend-config="bucket=$BUCKET" -backend-config="region=$TF_VAR_region"
+      - name: Terraform apply
+        working-directory: infra
+        run: terraform apply -input=false -auto-approve
+      - name: Upload the site
+        run: |
+          site="s3://$(terraform -chdir=infra output -raw data_bucket)/site"
+          # File names in assets/ carry a hash of the content, so they can be cached for good.
+          aws s3 sync web/dist/assets "$site/assets" \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 sync web/dist "$site" --exclude "assets/*" --exclude "data/*" \
+            --cache-control "public, max-age=60" --delete
+          aws s3 sync web/dist/assets "$site/assets" --delete --size-only
+          echo "Site: $(terraform -chdir=infra output -raw site_url)" >> "$GITHUB_STEP_SUMMARY"
